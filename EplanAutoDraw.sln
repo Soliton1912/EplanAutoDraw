@@ -1,0 +1,64 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{9AB7E63A-0C45-4214-99EA-28B292AFACCB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EplanAutoDraw.Core", "src\EplanAutoDraw.Core\EplanAutoDraw.Core.csproj", "{CC9A02BD-2072-4DBA-A071-EF0D6EF4A182}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EplanAutoDraw.Excel", "src\EplanAutoDraw.Excel\EplanAutoDraw.Excel.csproj", "{C0D246B1-A340-4E01-BACA-0C0B6DA95183}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EplanAutoDraw.Eplan", "src\EplanAutoDraw.Eplan\EplanAutoDraw.Eplan.csproj", "{54D8CA3E-FB57-42C2-99FF-3048C20EAAE3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EplanAutoDraw.Engine", "src\EplanAutoDraw.Engine\EplanAutoDraw.Engine.csproj", "{43A1D4EC-0991-4A8E-8238-C397B4EA2FA4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EplanAutoDraw.App", "src\EplanAutoDraw.App\EplanAutoDraw.App.csproj", "{E7FE17FD-7730-4DBE-9E40-1038CDBE137B}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{B02370CC-4EFE-4B58-B2C7-11C5E94376C9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EplanAutoDraw.SelfCheck", "tests\EplanAutoDraw.SelfCheck\EplanAutoDraw.SelfCheck.csproj", "{08F5A786-C410-4AC8-9085-9F5A01A0BC8F}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{CC9A02BD-2072-4DBA-A071-EF0D6EF4A182}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CC9A02BD-2072-4DBA-A071-EF0D6EF4A182}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CC9A02BD-2072-4DBA-A071-EF0D6EF4A182}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CC9A02BD-2072-4DBA-A071-EF0D6EF4A182}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C0D246B1-A340-4E01-BACA-0C0B6DA95183}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C0D246B1-A340-4E01-BACA-0C0B6DA95183}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C0D246B1-A340-4E01-BACA-0C0B6DA95183}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C0D246B1-A340-4E01-BACA-0C0B6DA95183}.Release|Any CPU.Build.0 = Release|Any CPU
+		{54D8CA3E-FB57-42C2-99FF-3048C20EAAE3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{54D8CA3E-FB57-42C2-99FF-3048C20EAAE3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{54D8CA3E-FB57-42C2-99FF-3048C20EAAE3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{54D8CA3E-FB57-42C2-99FF-3048C20EAAE3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{43A1D4EC-0991-4A8E-8238-C397B4EA2FA4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{43A1D4EC-0991-4A8E-8238-C397B4EA2FA4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{43A1D4EC-0991-4A8E-8238-C397B4EA2FA4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{43A1D4EC-0991-4A8E-8238-C397B4EA2FA4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E7FE17FD-7730-4DBE-9E40-1038CDBE137B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E7FE17FD-7730-4DBE-9E40-1038CDBE137B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E7FE17FD-7730-4DBE-9E40-1038CDBE137B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E7FE17FD-7730-4DBE-9E40-1038CDBE137B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{08F5A786-C410-4AC8-9085-9F5A01A0BC8F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{08F5A786-C410-4AC8-9085-9F5A01A0BC8F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{08F5A786-C410-4AC8-9085-9F5A01A0BC8F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{08F5A786-C410-4AC8-9085-9F5A01A0BC8F}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{CC9A02BD-2072-4DBA-A071-EF0D6EF4A182} = {9AB7E63A-0C45-4214-99EA-28B292AFACCB}
+		{C0D246B1-A340-4E01-BACA-0C0B6DA95183} = {9AB7E63A-0C45-4214-99EA-28B292AFACCB}
+		{54D8CA3E-FB57-42C2-99FF-3048C20EAAE3} = {9AB7E63A-0C45-4214-99EA-28B292AFACCB}
+		{43A1D4EC-0991-4A8E-8238-C397B4EA2FA4} = {9AB7E63A-0C45-4214-99EA-28B292AFACCB}
+		{E7FE17FD-7730-4DBE-9E40-1038CDBE137B} = {9AB7E63A-0C45-4214-99EA-28B292AFACCB}
+		{08F5A786-C410-4AC8-9085-9F5A01A0BC8F} = {B02370CC-4EFE-4B58-B2C7-11C5E94376C9}
+	EndGlobalSection
+EndGlobal

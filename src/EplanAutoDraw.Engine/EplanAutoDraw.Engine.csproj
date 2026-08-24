@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\EplanAutoDraw.Core\EplanAutoDraw.Core.csproj" />
+    <ProjectReference Include="..\EplanAutoDraw.Excel\EplanAutoDraw.Excel.csproj" />
+    <ProjectReference Include="..\EplanAutoDraw.Eplan\EplanAutoDraw.Eplan.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

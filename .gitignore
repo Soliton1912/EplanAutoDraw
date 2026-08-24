@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+work/
+NuGet/
+bin-new/
+~$*
+*.user
+*.suo
