@@ -122,6 +122,8 @@ namespace EplanAutoDraw.Bridge
                         return Ok(request.Id, "pong");
                     case "Connect":
                         return Ok(request.Id, Connect(request.ProjectPath));
+                    case "CreateProject":
+                        return Ok(request.Id, CreateProject(request.ProjectPath, request.Value));
                     case "CreatePage":
                         FindOrCreatePage(request.Page);
                         return Ok(request.Id, "page created");
@@ -192,7 +194,7 @@ namespace EplanAutoDraw.Bridge
             using (new LockingStep())
             {
                 Log("open begin");
-                _project = new ProjectManager().OpenProject(fullPath, ProjectManager.OpenMode.Standard);
+                _project = new ProjectManager().OpenProject(fullPath, ProjectManager.OpenMode.Standard, true);
                 Log("open ok");
             }
 
@@ -203,6 +205,47 @@ namespace EplanAutoDraw.Bridge
             Pages.Clear();
             Log("connect ok");
             return "connected";
+        }
+
+        private static string CreateProject(string projectLinkPath, string templatePath)
+        {
+            Log("create project begin: " + projectLinkPath);
+            if (_project != null && ((Project)_project).IsOpen)
+            {
+                throw new InvalidOperationException("project already open");
+            }
+
+            if (Process.GetProcessesByName("EPLAN").Length > 0 || Process.GetProcessesByName("W3u").Length > 0)
+            {
+                throw new InvalidOperationException("EPLAN is already running. Close EPLAN first.");
+            }
+
+            if (string.IsNullOrWhiteSpace(templatePath) || !File.Exists(templatePath))
+            {
+                throw new FileNotFoundException("EPLAN project template not found: " + templatePath);
+            }
+
+            Cleanup();
+
+            _app = new EplApplication
+            {
+                EplanBinFolder = ProductBin,
+                QuietMode = EplApplication.QuietModes.ShowNoDialogs
+            };
+            Log("init begin");
+            ((EplApplication)_app).Init("");
+            Log("init ok");
+
+            using (new LockingStep())
+            {
+                Log("create begin");
+                var project = new ProjectManager().CreateProject(projectLinkPath, templatePath);
+                _project = project;
+                _projectPath = projectLinkPath;
+                Log("create ok");
+            }
+
+            return "created";
         }
 
         private static void InsertWindowMacro(PageDto pageDto, SlotDto slot)

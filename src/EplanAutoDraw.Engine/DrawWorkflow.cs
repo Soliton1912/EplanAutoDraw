@@ -229,10 +229,22 @@ public sealed class DrawWorkflow
                 StringComparer.OrdinalIgnoreCase);
             var skippedPages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+            var checkCount = 0;
             if (!options.AllowExistingPages)
             {
                 foreach (var page in allPages)
                 {
+                    // EPLAN 单会话连续 API 操作约 8 次后会卡死（见 EPLAN排障手册 1.3），
+                    // 页面存在性检查也按批次重连，避免清理阶段触发会话卡死。
+                    if (checkCount > 0 && checkCount % options.BatchSize == 0)
+                    {
+                        _eplan.Disconnect();
+                        _eplan.Connect(projectPath);
+                        _log.Info("页面检查批次重连");
+                        report.LogLines.Add("页面检查批次重连");
+                    }
+
+                    checkCount++;
                     if (_eplan.PageExists(page)
                         && !generatedExisting.Contains(page.DisplayName))
                     {
@@ -244,6 +256,7 @@ public sealed class DrawWorkflow
                 }
             }
 
+            var pageCreateCount = 0;
             foreach (var page in allPages)
             {
                 if (skippedPages.Contains(page.DisplayName))
@@ -268,6 +281,16 @@ public sealed class DrawWorkflow
                     continue;
                 }
 
+                // 建页阶段同样受 EPLAN 单会话约 8 次操作限制，按批次重连。
+                if (pageCreateCount > 0 && pageCreateCount % options.BatchSize == 0)
+                {
+                    _eplan.Disconnect();
+                    _eplan.Connect(projectPath);
+                    _log.Info("建页批次重连");
+                    report.LogLines.Add("建页批次重连");
+                }
+
+                pageCreateCount++;
                 if (!_eplan.PageExists(page))
                 {
                     _eplan.CreatePage(page);
@@ -317,6 +340,7 @@ public sealed class DrawWorkflow
                     if (slot.PlaceholderValues.Count > 0)
                     {
                         _eplan.ReplacePlaceholders(page, slot);
+                        count++;
                         var values = string.Join(", ", slot.PlaceholderValues.Select(value => $"{value.Key}={value.Value}"));
                         _log.Info($"替换占位符 {values}");
                         report.LogLines.Add($"替换占位符 {values}");
