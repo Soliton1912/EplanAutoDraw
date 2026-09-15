@@ -4,6 +4,7 @@ obj/
 work/
 NuGet/
 bin-new/
+backups/
 ~$*
 *.user
 *.suo

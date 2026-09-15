@@ -71,6 +71,89 @@ try
     {
         failures.Add("未调用 ReplacePlaceholders");
     }
+
+    var backupRoot = Path.Combine(tempDir, "backups");
+    Directory.CreateDirectory(backupRoot);
+    var projectRoot = Path.Combine(tempDir, "ProjectA");
+    Directory.CreateDirectory(projectRoot);
+    var elkPath = Path.Combine(projectRoot, "ProjectA.elk");
+    File.WriteAllText(elkPath, "elk");
+    var edbPath = Path.Combine(projectRoot, "ProjectA.edb");
+    Directory.CreateDirectory(edbPath);
+    File.WriteAllText(Path.Combine(edbPath, "data.bin"), "original");
+
+    var backupService = new ProjectBackupService();
+    var backupInfo = backupService.CreateBackup(elkPath, backupRoot);
+    if (!File.Exists(backupInfo.ElkFile) || !Directory.Exists(backupInfo.EdbDirectory))
+    {
+        failures.Add("文件级备份未生成完整备份");
+    }
+
+    File.WriteAllText(Path.Combine(edbPath, "data.bin"), "changed");
+    backupService.Restore(backupInfo);
+    if (File.ReadAllText(Path.Combine(edbPath, "data.bin")) != "original")
+    {
+        failures.Add("文件级备份恢复失败");
+    }
+
+    var safePlan = new DrawPlan { SourcePath = templatePath };
+    var safeGroup = new PageGroup { Page = new PageKey("SAFE", "G1", "1", "1") };
+    safeGroup.Slots.Add(new MacroSlot
+    {
+        MacroPath = macroPath,
+        InsertX = 1,
+        InsertY = 1,
+        CoordinateMode = CoordinateMode.Absolute
+    });
+    safePlan.Groups.Add(safeGroup);
+
+    var safeFake = new FakeEplanAdapter();
+    var safeWorkflow = new DrawWorkflow(safeFake, new ListWorkflowLogger());
+    var firstReport = safeWorkflow.RunFull(
+        safePlan,
+        elkPath,
+        new ExecutionOptions { BackupRoot = backupRoot, SkipEplanProcessCheck = true });
+    if (!firstReport.Succeeded)
+    {
+        failures.Add("完整出图首次执行失败");
+    }
+
+    var secondReport = safeWorkflow.RunFull(
+        safePlan,
+        elkPath,
+        new ExecutionOptions { BackupRoot = backupRoot, SkipEplanProcessCheck = true });
+    if (!secondReport.Succeeded)
+    {
+        failures.Add("完整出图重复执行失败");
+    }
+
+    if (secondReport.CleanedPageCount < 1)
+    {
+        failures.Add("重复执行未清理旧工具生成页");
+    }
+
+    if (firstReport.InsertedMacroCount != 1 || secondReport.InsertedMacroCount != 1)
+    {
+        failures.Add("完整出图插入宏数量不正确");
+    }
+
+    var badReport = safeWorkflow.RunFull(
+        safePlan,
+        Path.Combine(tempDir, "missing.elk"),
+        new ExecutionOptions { BackupEnabled = false, SkipEplanProcessCheck = true });
+    if (badReport.PreflightErrorCount == 0 || badReport.Succeeded)
+    {
+        failures.Add("预检未拦截不存在的 EPLAN 项目");
+    }
+
+    var invalidPlan = new DrawPlan();
+    var invalidGroup = new PageGroup { Page = new PageKey("柜1", "G1", "1", "1") };
+    invalidGroup.Slots.Add(new MacroSlot { MacroPath = macroPath });
+    invalidPlan.Groups.Add(invalidGroup);
+    if (!safeWorkflow.MacroCheck(invalidPlan).Any(issue => issue.Severity == IssueSeverity.Error))
+    {
+        failures.Add("结构代号非法字符校验未生效");
+    }
 }
 catch (Exception ex)
 {

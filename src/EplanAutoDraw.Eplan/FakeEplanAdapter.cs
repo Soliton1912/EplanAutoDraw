@@ -5,6 +5,8 @@ namespace EplanAutoDraw.Eplan;
 public sealed class FakeEplanAdapter : IEplanAdapter
 {
     public List<string> Actions { get; } = new();
+    public HashSet<PageKey> CreatedPages { get; } = new();
+    public HashSet<PageKey> GeneratedPages { get; } = new();
 
     public string Name => "模拟适配器";
 
@@ -18,6 +20,29 @@ public sealed class FakeEplanAdapter : IEplanAdapter
     public void CreatePage(PageKey page)
     {
         Actions.Add($"CreatePage:{page.DisplayName}");
+        CreatedPages.Add(page);
+        GeneratedPages.Add(page);
+    }
+
+    public bool PageExists(PageKey page)
+    {
+        return CreatedPages.Contains(page);
+    }
+
+    public IReadOnlyList<PageKey> FindGeneratedPages(string marker)
+    {
+        Actions.Add($"FindGeneratedPages:{marker}");
+        return GeneratedPages.ToList();
+    }
+
+    public void RemoveGeneratedPages(string marker)
+    {
+        Actions.Add($"RemoveGeneratedPages:{marker}");
+        foreach (var page in GeneratedPages)
+        {
+            CreatedPages.Remove(page);
+        }
+        GeneratedPages.Clear();
     }
 
     public void InsertWindowMacro(PageKey page, MacroSlot slot)

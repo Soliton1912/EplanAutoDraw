@@ -74,7 +74,7 @@
                         Margin="0,0,0,8"/>
             </Grid>
 
-            <UniformGrid Columns="4" Margin="0,10,0,4">
+            <UniformGrid Columns="5" Margin="0,10,0,4">
                 <Button x:Name="BtnExportTemplate"
                         Content="导出模板"
                         Click="BtnExportTemplate_Click"
@@ -93,8 +93,16 @@
                 <Button x:Name="BtnCreate"
                         Content="开始创建"
                         Click="BtnCreate_Click"
+                        Padding="10,6"
+                        Margin="0,0,8,0"/>
+                <Button x:Name="BtnExportLog"
+                        Content="导出日志"
+                        Click="BtnExportLog_Click"
                         Padding="10,6"/>
             </UniformGrid>
+            <CheckBox x:Name="ChkAllowExistingPages"
+                      Content="允许写入已存在页（不自动删除手工内容）"
+                      Margin="0,2,0,0"/>
         </StackPanel>
 
         <GroupBox Header="运行日志" Padding="6" Margin="0,12,0,0">
