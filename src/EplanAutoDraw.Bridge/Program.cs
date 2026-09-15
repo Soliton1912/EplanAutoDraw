@@ -17,8 +17,13 @@ namespace EplanAutoDraw.Bridge
 {
     internal static class Program
     {
-        private const string ApiBin = @"C:\Program Files\EPLAN\Platform\2.7.3\Bin";
-        private const string ProductBin = @"C:\Program Files\EPLAN\Electric P8\2.7.3\Bin";
+        private static readonly string ApiBin =
+            Environment.GetEnvironmentVariable("EPLAN_BIN_DIR") ??
+            @"D:\Eplan\Program Files\EPLAN\Platform\2.9.4\Bin";
+        private static readonly string ProductBin =
+            Environment.GetEnvironmentVariable("EPLAN_VARIANT_BIN_DIR") ??
+            @"D:\Eplan\Program Files\EPLAN\Electric P8\2.9.4\Bin";
+        private const string GeneratedPageMarker = "EplanAutoDraw:v1";
 
         private static Dictionary<string, object> Pages;
         private static object _app;
@@ -120,6 +125,13 @@ namespace EplanAutoDraw.Bridge
                     case "CreatePage":
                         FindOrCreatePage(request.Page);
                         return Ok(request.Id, "page created");
+                    case "PageExists":
+                        return Ok(request.Id, "page exists", PageExists(request.Page));
+                    case "FindGeneratedPages":
+                        return Ok(request.Id, "generated pages found", FindGeneratedPages(request.Value));
+                    case "RemoveGeneratedPages":
+                        RemoveGeneratedPages(request.Value);
+                        return Ok(request.Id, "generated pages removed");
                     case "InsertWindowMacro":
                         InsertWindowMacro(request.Page, request.Slot);
                         return Ok(request.Id, "macro inserted");
@@ -322,8 +334,114 @@ namespace EplanAutoDraw.Bridge
 
             var created = new Page((Project)_project, documentType, properties);
             Log("page create ok: " + displayName);
+            SetGeneratedMarker(created);
             Pages[displayName] = created;
             return created;
+        }
+
+        private static bool PageExists(PageDto pageDto)
+        {
+            EnsureConnected();
+            return FindPage(pageDto) != null;
+        }
+
+        private static Page FindPage(PageDto pageDto)
+        {
+            var documentType = MapPageType(pageDto.PageType);
+            var pageNumber = ParsePageNumber(pageDto.PageName);
+
+            foreach (var existing in ((Project)_project).Pages)
+            {
+                var parts = existing.NameParts;
+                var existingPlant = parts.DESIGNATION_PLANT.ToString();
+                var existingLocation = parts.DESIGNATION_LOCATION.ToString();
+                int existingNumber;
+
+                if (string.Equals(existingPlant, pageDto.HighLevelCode, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(existingLocation, pageDto.LocationCode, StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(parts.PAGE_COUNTER.ToString(), out existingNumber)
+                    && existingNumber == pageNumber
+                    && existing.PageType == documentType)
+                {
+                    return existing;
+                }
+            }
+
+            return null;
+        }
+
+        private static List<PageDto> FindGeneratedPages(string marker)
+        {
+            EnsureConnected();
+            if (string.IsNullOrWhiteSpace(marker))
+            {
+                marker = GeneratedPageMarker;
+            }
+
+            return ((Project)_project).Pages
+                .Where(page => GetGeneratedMarker(page).IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0)
+                .Select(PageToDto)
+                .ToList();
+        }
+
+        private static void RemoveGeneratedPages(string marker)
+        {
+            EnsureConnected();
+            if (string.IsNullOrWhiteSpace(marker))
+            {
+                marker = GeneratedPageMarker;
+            }
+
+            var pagesToRemove = ((Project)_project).Pages
+                .Where(page => GetGeneratedMarker(page).IndexOf(marker, StringComparison.OrdinalIgnoreCase) >= 0)
+                .ToList();
+
+            foreach (var page in pagesToRemove)
+            {
+                Log("remove generated page: " + page.IdentifyingName);
+                page.Remove();
+            }
+        }
+
+#pragma warning disable 618
+        private static void SetGeneratedMarker(Page page)
+        {
+            try
+            {
+                var marker = new MultiLangString();
+                marker.SetAsString(GeneratedPageMarker);
+                page.Properties.PAGE_CUSTOM_SUPPLEMENTARYFIELD01.Set(marker);
+            }
+            catch (Exception ex)
+            {
+                Log("set generated marker failed: " + ex.Message);
+            }
+        }
+
+        private static string GetGeneratedMarker(Page page)
+        {
+            try
+            {
+                var value = page.Properties.PAGE_CUSTOM_SUPPLEMENTARYFIELD01;
+                return value == null ? "" : value.ToMultiLangString().GetAsString();
+            }
+            catch
+            {
+                return "";
+            }
+        }
+#pragma warning restore 618
+
+        private static PageDto PageToDto(Page page)
+        {
+            var parts = page.NameParts;
+            return new PageDto
+            {
+                HighLevelCode = parts.DESIGNATION_PLANT.ToString(),
+                LocationCode = parts.DESIGNATION_LOCATION.ToString(),
+                PageName = parts.PAGE_COUNTER.ToString(),
+                PageType = MapPageTypeToCode(page.PageType)
+            };
         }
 
         private static void EnsureConnected()
@@ -428,6 +546,31 @@ namespace EplanAutoDraw.Bridge
             }
         }
 
+        private static string MapPageTypeToCode(DocumentTypeManager.DocumentType documentType)
+        {
+            switch (documentType)
+            {
+                case DocumentTypeManager.DocumentType.CircuitSingleLine:
+                    return "2";
+                case DocumentTypeManager.DocumentType.Overview:
+                    return "3";
+                case DocumentTypeManager.DocumentType.CableLayout:
+                    return "4";
+                case DocumentTypeManager.DocumentType.TerminalDiagram:
+                    return "5";
+                case DocumentTypeManager.DocumentType.PanelLayout:
+                    return "6";
+                case DocumentTypeManager.DocumentType.DeviceList:
+                    return "7";
+                case DocumentTypeManager.DocumentType.TableOfContents:
+                    return "8";
+                case DocumentTypeManager.DocumentType.TitlePage:
+                    return "11";
+                default:
+                    return "1";
+            }
+        }
+
         private static System.Reflection.Assembly ResolveEplanAssembly(object sender, ResolveEventArgs args)
         {
             var name = new System.Reflection.AssemblyName(args.Name).Name;
@@ -447,6 +590,16 @@ namespace EplanAutoDraw.Bridge
         private static BridgeResponse Ok(int id, string message)
         {
             return new BridgeResponse { Id = id, Ok = true, Message = message };
+        }
+
+        private static BridgeResponse Ok(int id, string message, bool value)
+        {
+            return new BridgeResponse { Id = id, Ok = true, Message = message, Value = value };
+        }
+
+        private static BridgeResponse Ok(int id, string message, List<PageDto> pages)
+        {
+            return new BridgeResponse { Id = id, Ok = true, Message = message, Pages = pages };
         }
 
         private static BridgeResponse Error(int id, string error)
@@ -542,6 +695,7 @@ namespace EplanAutoDraw.Bridge
         public string ProjectPath { get; set; }
         public PageDto Page { get; set; }
         public SlotDto Slot { get; set; }
+        public string Value { get; set; }
     }
 
     internal sealed class PageDto
@@ -571,7 +725,9 @@ namespace EplanAutoDraw.Bridge
     {
         public int Id { get; set; }
         public bool Ok { get; set; }
+        public bool Value { get; set; }
         public string Message { get; set; }
         public string Error { get; set; }
+        public List<PageDto> Pages { get; set; }
     }
 }

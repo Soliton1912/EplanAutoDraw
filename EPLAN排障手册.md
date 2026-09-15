@@ -1,6 +1,6 @@
 # EplanAutoDraw EPLAN 排障手册
 
-> 汇总时间：2026-08-24。本文件记录真实 EPLAN Electric P8 2.7 联调过程中遇到并解决的坑，避免后续重复排查。
+> 汇总时间：2026-08-24。本文件记录真实 EPLAN Electric P8 2.9 联调过程中遇到并解决的坑，避免后续重复排查。
 
 ## 1. 已解决的关键问题
 
@@ -25,7 +25,7 @@ EPLAN 的用户/工作站/公司设置库损坏，设置树已经不完整，不
 官方复位命令：
 
 ```powershell
-& "C:\Program Files\EPLAN\Electric P8\2.7.3\Bin\W3u.exe" /Variant:"Electric P8" /NoSplash /Setup:0
+& "D:\Eplan\Program Files\EPLAN\Electric P8\2.9.4\Bin\W3u.exe" /Variant:"Electric P8" /NoSplash /Setup:0
 ```
 
 `/Setup:0` 是 EPLAN 官方参数：把用户、工作站和公司设置恢复为安装默认值，并自动备份原数据库。执行前必须关闭 EPLAN。本机执行后项目可正常打开。
@@ -77,7 +77,7 @@ Stop-Process -Name EplanAutoDraw.Bridge -Force -ErrorAction SilentlyContinue
 
 真实原因：
 
-EPLAN 2.7 的 `EplApplication.Init` 单会话不能无限连续执行 API 操作；实测插入宏累计约 8 次后触发永久死锁。
+EPLAN 的 `EplApplication.Init` 单会话不能无限连续执行 API 操作（2.7 实测，2.9 待复测）；实测插入宏累计约 8 次后触发永久死锁。
 
 当前设计：
 
@@ -122,7 +122,7 @@ EPLAN 2.7 的 `EplApplication.Init` 单会话不能无限连续执行 API 操作
 
 - 使用 EPLAN 自带的真实宏文件，可复制到 `D:\EplanAutoDrawTest\macros`：
   - `C:\Users\Public\EPLAN\Data\宏\Company name`
-  - `C:\ProgramData\EPLAN\O_Data\Electric P8 Data\2.7.3\Macros\EPLAN`
+  - `D:\Eplan\ProgramData\EPLAN\O_Data\Platform Data\2.9.4\Macros\EPLAN`（真实宏样例库，含 ABB/Demo/ESS_Macro 等）
 - 宏检查通过只代表文件存在；真正能插入的必须是有效 `.ema` / `.emp` 文件。
 
 ### 1.6 沙箱账号无许可证，EplApplication.Init 卡住
@@ -149,7 +149,7 @@ EPLAN API 需要本机已安装、已授权且当前登录用户能正常启动 
 
 真实原因：
 
-- EPLAN 2.7 原生 API 面向 .NET Framework；直接放进 .NET 8 进程调用时跨运行时/COM 兼容性不可靠。
+- EPLAN 原生 API 面向 .NET Framework（2.7 实测）；直接放进 .NET 8 进程调用时跨运行时/COM 兼容性不可靠。
 - 也可能是 EPLAN 尚未完成初始化、许可证不可用或会话已损坏。
 
 当前设计：
@@ -167,6 +167,8 @@ EPLAN API 需要本机已安装、已授权且当前登录用户能正常启动 
 5. 生成页/开始创建完成后，再打开 EPLAN 查看；正常情况下锁文件会自动清理。
 6. 如果 EPLAN 启动报 S336003 一类错误，执行 `W3u.exe /Variant:"Electric P8" /NoSplash /Setup:0`。
 7. 如果仍提示多用户冲突，先确认没有 EPLAN/W3u/Bridge 进程，再清理锁文件。
+8. 推荐直接使用 `开始创建`：程序会自动备份到 `D:\EplanAutoDraw\backups`、清理上一次工具生成页，并保留未标记的手工页。
+9. 需要回滚时，关闭 EPLAN，把备份目录里的 `.elk` 和 `.edb` 复制回原项目目录覆盖即可。
 
 ## 3. 已验证的测试状态
 

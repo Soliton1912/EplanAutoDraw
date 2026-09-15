@@ -5,7 +5,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $csc = 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $frameworkDir = Split-Path -Parent $csc
-$apiBin = 'C:\Program Files\EPLAN\Platform\2.7.3\Bin'
+$apiBin = $env:EPLAN_BIN_DIR
+if ([string]::IsNullOrWhiteSpace($apiBin)) {
+    $apiBin = 'D:\Eplan\Program Files\EPLAN\Platform\2.9.4\Bin'
+}
 $source = Join-Path $PSScriptRoot 'Program.cs'
 
 $references = @(

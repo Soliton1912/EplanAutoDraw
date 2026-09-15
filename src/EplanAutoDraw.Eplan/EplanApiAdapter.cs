@@ -6,7 +6,7 @@ using EplanAutoDraw.Core.Models;
 namespace EplanAutoDraw.Eplan;
 
 /// <summary>
-/// 通过 .NET Framework 桥接进程调用 EPLAN API，避免 .NET 8 与 EPLAN 2.7 原生 API 的兼容问题。
+/// 通过 .NET Framework 桥接进程调用 EPLAN API，避免 .NET 8 与 EPLAN 原生 API（2.9）的兼容问题。
 /// </summary>
 public sealed class EplanApiAdapter : IEplanAdapter
 {
@@ -17,7 +17,7 @@ public sealed class EplanApiAdapter : IEplanAdapter
     private string? _projectPath;
     private int _nextId = 1;
 
-    public string Name => "EPLAN Electric P8 2.7（.NET Framework 桥接）";
+    public string Name => "EPLAN Electric P8 2.9（.NET Framework 桥接）";
 
     public bool IsAvailable => File.Exists(LocateBridge());
 
@@ -47,6 +47,25 @@ public sealed class EplanApiAdapter : IEplanAdapter
     public void CreatePage(PageKey page)
     {
         Send("CreatePage", page: ToPage(page));
+    }
+
+    public bool PageExists(PageKey page)
+    {
+        var response = Send("PageExists", page: ToPage(page));
+        return response.Value;
+    }
+
+    public IReadOnlyList<PageKey> FindGeneratedPages(string marker)
+    {
+        var response = Send("FindGeneratedPages", value: marker);
+        return (response.Pages ?? new List<BridgePage>())
+            .Select(FromPage)
+            .ToList();
+    }
+
+    public void RemoveGeneratedPages(string marker)
+    {
+        Send("RemoveGeneratedPages", value: marker);
     }
 
     public void InsertWindowMacro(PageKey page, MacroSlot slot)
@@ -128,7 +147,8 @@ public sealed class EplanApiAdapter : IEplanAdapter
         string method,
         string? projectPath = null,
         BridgePage? page = null,
-        BridgeSlot? slot = null)
+        BridgeSlot? slot = null,
+        string? value = null)
     {
         lock (_bridgeLock)
         {
@@ -140,7 +160,8 @@ public sealed class EplanApiAdapter : IEplanAdapter
                 Method = method,
                 ProjectPath = projectPath,
                 Page = page,
-                Slot = slot
+                Slot = slot,
+                Value = value
             };
 
             _writer!.WriteLine(JsonSerializer.Serialize(request));
@@ -374,6 +395,15 @@ public sealed class EplanApiAdapter : IEplanAdapter
         };
     }
 
+    private static PageKey FromPage(BridgePage page)
+    {
+        return new PageKey(
+            page.HighLevelCode,
+            page.LocationCode,
+            page.PageName,
+            page.PageType);
+    }
+
     private static BridgeSlot ToSlot(MacroSlot slot)
     {
         return new BridgeSlot
@@ -395,6 +425,7 @@ public sealed class EplanApiAdapter : IEplanAdapter
         public string? ProjectPath { get; set; }
         public BridgePage? Page { get; set; }
         public BridgeSlot? Slot { get; set; }
+        public string? Value { get; set; }
     }
 
     private sealed class BridgePage
@@ -424,7 +455,9 @@ public sealed class EplanApiAdapter : IEplanAdapter
     {
         public int Id { get; set; }
         public bool Ok { get; set; }
+        public bool Value { get; set; }
         public string? Message { get; set; }
         public string? Error { get; set; }
+        public List<BridgePage>? Pages { get; set; }
     }
 }

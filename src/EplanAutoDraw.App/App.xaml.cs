@@ -11,23 +11,29 @@ public partial class App : System.Windows.Application
 {
     static App()
     {
-        const string eplanDirs =
-            @"C:\Program Files\EPLAN\Platform\2.7.3\Bin;C:\Program Files\EPLAN\Electric P8\2.7.3\Bin";
+        var platformBin =
+            Environment.GetEnvironmentVariable("EPLAN_BIN_DIR") ??
+            @"D:\Eplan\Program Files\EPLAN\Platform\2.9.4\Bin";
+        var productBin =
+            Environment.GetEnvironmentVariable("EPLAN_VARIANT_BIN_DIR") ??
+            @"D:\Eplan\Program Files\EPLAN\Electric P8\2.9.4\Bin";
+
+        var eplanDirs = platformBin + ";" + productBin;
         var currentPath = Environment.GetEnvironmentVariable("PATH") ?? "";
-        if (!currentPath.Contains(@"EPLAN\Platform\2.7.3\Bin", StringComparison.OrdinalIgnoreCase))
+        if (!currentPath.Contains(platformBin, StringComparison.OrdinalIgnoreCase))
         {
             Environment.SetEnvironmentVariable("PATH", eplanDirs + ";" + currentPath);
         }
 
-        Environment.CurrentDirectory = @"C:\Program Files\EPLAN\Platform\2.7.3\Bin";
+        Environment.CurrentDirectory = platformBin;
 
         AppDomain.CurrentDomain.AssemblyResolve += (_, args) =>
         {
             var name = new System.Reflection.AssemblyName(args.Name).Name;
             string[] directories =
             {
-                @"C:\Program Files\EPLAN\Platform\2.7.3\Bin",
-                @"C:\Program Files\EPLAN\Electric P8\2.7.3\Bin",
+                platformBin,
+                productBin,
                 AppContext.BaseDirectory
             };
             foreach (var directory in directories)
